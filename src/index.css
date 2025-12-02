@@ -1,0 +1,77 @@
+@keyframes float-sun-right {
+  0% { transform: translateX(0%) rotate(0deg); }    /* start at initial position */
+  50% { transform: translateX(30%) rotate(180deg); } /* move slightly right */
+  100% { transform: translateX(0%) rotate(360deg); } /* back to start */
+}
+
+.animate-float-sun-right {
+  animation: float-sun-right 15s linear infinite;
+}
+/* Slow float animation for clouds */
+@keyframes float-cloud-right {
+  0% { transform: translateX(0%); }
+  50% { transform: translateX(-15%); }  /* slight left movement */
+  100% { transform: translateX(0%); }
+}
+
+.animate-float-cloud-right {
+  animation: float-cloud-right 25s ease-in-out infinite;
+}
+@keyframes bgGradient {
+  0% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
+}
+
+.bg-animated {
+  background: linear-gradient(270deg, #d9f99d, #6ee7b7, #a7f3d0);
+  background-size: 600% 600%;
+  animation: bgGradient 30s ease infinite;
+}
+
+@keyframes gradient-x {
+  0%, 100% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+}
+
+.animate-gradient-x {
+  background-size: 200% 200%;
+  animation: gradient-x 10s ease infinite;
+}
+/* Animated gradient */
+.animate-gradient {
+  animation: gradientMove 6s infinite alternate;
+}
+.animate-gradient-slow {
+  animation: gradientMove 12s infinite alternate;
+}
+
+@keyframes gradientMove {
+  0% { background-position: 0% 50%; }
+  100% { background-position: 100% 50%; }
+}
+
+/* Weather animations */
+.animate-rain {
+  animation: rain 1s infinite linear;
+}
+@keyframes rain {
+  from { transform: translateY(0); }
+  to { transform: translateY(10px); }
+}
+
+.animate-sun {
+  animation: sunPulse 2s infinite ease-in-out;
+}
+@keyframes sunPulse {
+  0%, 100% { transform: scale(1); opacity: 1; }
+  50% { transform: scale(1.2); opacity: 0.7; }
+}
+
+.animate-wind {
+  animation: windMove 1.5s infinite ease-in-out;
+}
+@keyframes windMove {
+  0%, 100% { transform: translateX(0); }
+  50% { transform: translateX(8px); }
+}
