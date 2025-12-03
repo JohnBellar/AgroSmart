@@ -1,357 +1,277 @@
-import React, { useState, useMemo } from "react";
-import { Upload, FileDown } from "lucide-react";
-import { Bar, Line, Doughnut } from "react-chartjs-2";
+import React, { useEffect, useState } from "react";
+import { FileText, Loader2, Upload, Bug, FlaskConical } from "lucide-react";
+import { fetchKnowledgeBase } from "../api/knowledgeBaseApi";
+
+import { Line, Bar } from "react-chartjs-2";
 import {
   Chart as ChartJS,
+  LineElement,
+  BarElement,
   CategoryScale,
   LinearScale,
-  BarElement,
   PointElement,
-  LineElement,
-  ArcElement,
-  Tooltip,
-  Legend
 } from "chart.js";
 
-ChartJS.register(
-  CategoryScale,
-  LinearScale,
-  BarElement,
-  PointElement,
-  LineElement,
-  ArcElement,
-  Tooltip,
-  Legend
-);
+ChartJS.register(LineElement, BarElement, CategoryScale, LinearScale, PointElement);
 
-// Gradient animation CSS
-const gradientAnimation = {
-  animation: "gradientBG 8s ease infinite",
-  backgroundSize: "400% 400%"
-};
+// --------------------------------------------
+// Pest / Disease Detection  (STATIC DATA)
+// --------------------------------------------
+function PestDetectionSection() {
+  const [img, setImg] = useState(null);
+  const [result, setResult] = useState(null);
 
-export default function KnowledgeBase() {
-  /******************************
-   *   STATE FOR PEST PREDICTOR
-   ******************************/
-  const [uploadedImage, setUploadedImage] = useState(null);
-  const [prediction, setPrediction] = useState(null);
+  const staticResult = {
+    disease: "Leaf Blight",
+    confidence: "92%",
+    solution: "Apply Mancozeb 2.5g/L + Remove infected leaves",
+  };
 
-  const handleImageUpload = (e) => {
+  const handleUpload = (e) => {
     const file = e.target.files[0];
     if (!file) return;
-    setUploadedImage(URL.createObjectURL(file));
+    setImg(URL.createObjectURL(file));
 
-    // Dummy prediction
-    setPrediction({
-      pest: "Aphids",
-      description:
-        "Aphids suck sap from plant leaves causing curling and yellowing.",
-      remedies: [
-        "Spray neem oil 5ml per litre",
-        "Use soap water mixture (mild)",
-        "Introduce ladybugs (natural predators)",
-      ],
-    });
+    // simulate detection
+    setTimeout(() => {
+      setResult(staticResult);
+    }, 1000);
   };
-
-  /*************************************
-   *   DIGITAL FARM SIMULATOR STATE
-   *************************************/
-  const [sim, setSim] = useState({
-    crop: "Sunflower",
-    season: "Rabi",
-    weather: "Sunny",
-    soil: "Loamy",
-    fertilizer: "NPK",
-    fertilizerPerc: 100,
-    pestSeverity: 10,
-    irrigation: "Drip",
-    irrigationCycles: 2
-  });
-
-  const updateSim = (key, value) => {
-    setSim((prev) => ({ ...prev, [key]: value }));
-  };
-
-  /*******************************
-   *   SIMULATION CALCULATION FUNCTION
-   *******************************/
-  const computeSimResult = (state) => {
-    // Base yield per crop
-    let baseYield = state.crop === "Sunflower" ? 2.5 :
-                    state.crop === "Soybean" ? 3.0 : 2.0;
-
-    // Weather impact
-    let weatherFactor = state.weather === "Sunny" ? 1.1 :
-                        state.weather === "Rainy" ? 0.9 :
-                        state.weather === "Cloudy" ? 1.0 : 0.8;
-
-    // Soil impact
-    let soilFactor = state.soil === "Loamy" ? 1.2 :
-                     state.soil === "Sandy" ? 0.9 :
-                     state.soil === "Clay" ? 0.95 : 1.1;
-
-    // Fertilizer impact
-    let fertFactor = 1 + (state.fertilizerPerc - 100) / 500; // +/-20% max
-
-    // Pest impact
-    let pestFactor = 1 - (state.pestSeverity / 100) * 0.3;
-
-    // Irrigation impact
-    let irrigationFactor = state.irrigation === "Drip" ? 1.08 :
-                           state.irrigation === "Sprinkler" ? 1.03 : 0.98;
-
-    let waterFactor = 1 + (state.irrigationCycles - 2) * 0.02;
-
-    const expectedYield = parseFloat(
-      (baseYield * weatherFactor * soilFactor * fertFactor * pestFactor * irrigationFactor * waterFactor).toFixed(2)
-    );
-
-    // Water usage (dummy formula)
-    const baseWater = state.irrigation === "Drip" ? 200 :
-                      state.irrigation === "Sprinkler" ? 400 : 600;
-    const dailyWater = baseWater * state.irrigationCycles;
-
-    const yieldPercChange = parseFloat(((expectedYield - baseYield)/baseYield*100).toFixed(1));
-
-    return { expectedYield, dailyWater, yieldPercChange };
-  };
-
-  /*******************************
-   * SIMULATION RESULTS
-   *******************************/
-  const simResult = useMemo(() => computeSimResult(sim), [sim]);
-
-  // Pie chart: Recommended vs current
-  const baselineYield = computeSimResult({
-    ...sim,
-    fertilizerPerc: 100,
-    pestSeverity: 0,
-    weather: "Sunny",
-    soil: "Loamy",
-    irrigationCycles: 2
-  }).expectedYield;
-
-  const fertilizerImpactData = {
-    labels: ["Recommended", "Current"],
-    datasets: [{
-      data: [baselineYield, simResult.expectedYield - baselineYield > 0 ? simResult.expectedYield - baselineYield : 0],
-      backgroundColor: ["#fbbf24", "#34d399"]
-    }]
-  };
-
-  /*******************************
-   * CHART DATA
-   *******************************/
-  const yieldCompareData = {
-    labels: ["Base Yield", "Expected Yield"],
-    datasets: [{
-      label: "Yield (t/ha)",
-      data: [baselineYield, simResult.expectedYield],
-      backgroundColor: ["#60a5fa", "#34d399"]
-    }]
-  };
-
-  const waterTrendData = {
-    labels: ["Mon","Tue","Wed","Thu","Fri","Sat","Sun"],
-    datasets: [{
-      label: "Water (L)",
-      data: [120,110,150,95,130,80, simResult.dailyWater],
-      borderColor: "#3b82f6",
-      backgroundColor: "rgba(59,130,246,0.2)",
-      fill: true
-    }]
-  };
-  
 
   return (
-    <div className="p-6 space-y-8">
+    <div
+      className="p-6 rounded-xl shadow-lg border border-black"
+      style={{
+        background:
+          "linear-gradient(135deg, rgba(255,255,255,0.2), rgba(150,255,200,0.4))",
+        backdropFilter: "blur(6px)",
+      }}
+    >
+      <h2 className="text-2xl font-semibold flex items-center gap-2 mb-4">
+        <Bug /> Pest / Disease Detection
+      </h2>
 
-      <style>{`
-        @keyframes gradientBG {
-          0% {background-position:0% 50%;}
-          50% {background-position:100% 50%;}
-          100% {background-position:0% 50%;}
-        }
-      `}</style>
-       {/* PAGE TITLE */}
-  <h1 className="text-4xl font-extrabold text-green-700 mb-6 text-center">
-    Knowledge Base & Simulation
-  </h1>
-      {/* ===========================
-          TRAINING VIDEOS SECTION
-      ============================ */}
-      <div className="border-2 border-black rounded-xl shadow p-5" style={{...gradientAnimation, background: "linear-gradient(-45deg, #A7F3D0, #6EE7B7, #34D399, #10B981)"}}>
-        <h2 className="text-xl font-bold text-black mb-4">Training Videos</h2>
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <iframe className="rounded-xl w-full h-48" src="https://www.youtube.com/embed/VIDEO_ID1" title="Video 1"></iframe>
-          <iframe className="rounded-xl w-full h-48" src="https://www.youtube.com/embed/VIDEO_ID2" title="Video 2"></iframe>
-          <iframe className="rounded-xl w-full h-48" src="https://www.youtube.com/embed/VIDEO_ID3" title="Video 3"></iframe>
+      <input type="file" accept="image/*" onChange={handleUpload} className="mb-3" />
+
+      {img && (
+        <img
+          src={img}
+          alt="uploaded"
+          className="w-40 h-40 object-cover rounded border mb-3"
+        />
+      )}
+
+      {result ? (
+        <div className="mt-3 bg-green-100 border border-green-600 p-3 rounded">
+          <p><strong>Disease:</strong> {result.disease}</p>
+          <p><strong>Confidence:</strong> {result.confidence}</p>
+          <p><strong>Recommended Action:</strong> {result.solution}</p>
         </div>
-        <div className="mt-4 flex justify-end">
-          <button className="px-4 py-2 bg-blue-600 text-white rounded-lg">Show All</button>
+      ) : (
+        img && <Loader2 className="animate-spin" />
+      )}
+    </div>
+  );
+}
+
+// --------------------------------------------
+// Digital Farm Simulator (STATIC + INTERACTIVE)
+// --------------------------------------------
+function FarmSimulatorSection() {
+  const [fertilizer, setFertilizer] = useState(40);
+  const [irrigation, setIrrigation] = useState(60);
+  const [pesticide, setPesticide] = useState(30);
+
+  // Generate dynamic chart data
+  const yieldValue = Math.round(
+    fertilizer * 0.4 + irrigation * 0.5 + pesticide * 0.2
+  );
+
+  const lineData = {
+    labels: ["Fertilizer", "Irrigation", "Pesticide"],
+    datasets: [
+      {
+        label: "Input Levels",
+        data: [fertilizer, irrigation, pesticide],
+        borderWidth: 2,
+      },
+    ],
+  };
+
+  const barData = {
+    labels: ["Predicted Yield (kg/acre)"],
+    datasets: [
+      {
+        label: "Yield",
+        data: [yieldValue],
+        backgroundColor: "rgba(0, 200, 80, 0.6)",
+      },
+    ],
+  };
+
+  return (
+    <div
+      className="p-6 rounded-xl shadow-lg border border-black mt-10"
+      style={{
+        background:
+          "linear-gradient(135deg, rgba(180,220,255,0.3), rgba(255,180,200,0.4))",
+        backdropFilter: "blur(6px)",
+      }}
+    >
+      <h2 className="text-2xl font-semibold flex items-center gap-2 mb-4">
+        <FlaskConical /> Digital Farm Simulator
+      </h2>
+
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        {/* Fertilizer */}
+        <div>
+          <p className="font-semibold">Fertilizer Level</p>
+          <input
+            type="range"
+            min="0"
+            max="100"
+            value={fertilizer}
+            onChange={(e) => setFertilizer(Number(e.target.value))}
+            className="w-full"
+          />
+          <p>{fertilizer}%</p>
+        </div>
+
+        {/* Irrigation */}
+        <div>
+          <p className="font-semibold">Irrigation Level</p>
+          <input
+            type="range"
+            min="0"
+            max="100"
+            value={irrigation}
+            onChange={(e) => setIrrigation(Number(e.target.value))}
+            className="w-full"
+          />
+          <p>{irrigation}%</p>
+        </div>
+
+        {/* Pesticide */}
+        <div>
+          <p className="font-semibold">Pesticide Level</p>
+          <input
+            type="range"
+            min="0"
+            max="100"
+            value={pesticide}
+            onChange={(e) => setPesticide(Number(e.target.value))}
+            className="w-full"
+          />
+          <p>{pesticide}%</p>
         </div>
       </div>
 
-      {/* STEP-BY-STEP GUIDES */}
-      <div className="border-2 border-black rounded-xl shadow p-5" style={{...gradientAnimation, background: "linear-gradient(-45deg, #E9D5FF, #C4B5FD, #A78BFA, #8B5CF6)"}}>
-        <h2 className="text-xl font-bold text-black-700 mb-4">Step-by-Step Farming Guides</h2>
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          {[1,2,3].map(i => (
-            <div key={i} className="border rounded-xl p-4 flex items-center gap-3 shadow">
-              <FileDown size={28} className="text-purple-600" />
-              <div>
-                <p className="font-semibold">Guide #{i}</p>
-                <a href="#" className="text-blue-600 underline text-sm" download>Download PDF</a>
-              </div>
-            </div>
-          ))}
+      <div className="mt-6 grid grid-cols-1 md:grid-cols-2 gap-6">
+        <div className="bg-white border shadow p-3 rounded">
+          <Line data={lineData} />
         </div>
-        <div className="mt-4 flex justify-end">
-          <button className="px-4 py-2 bg-purple-600 text-white rounded-lg">Show All</button>
+
+        <div className="bg-white border shadow p-3 rounded">
+          <Bar data={barData} />
         </div>
       </div>
 
-      {/* FERTILIZER SCHEDULES */}
-      <div className="border-2 border-black rounded-xl shadow p-5" style={{...gradientAnimation, background: "linear-gradient(-45deg, #FEEBC8, #FDBA74, #FB923C, #F97316)"}}>
-        <h2 className="text-xl font-bold text-black-700 mb-4">Fertilizer Schedules</h2>
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          {[1,2,3].map(i => (
-            <div key={i} className="border rounded-xl p-4 flex items-center gap-3 shadow">
-              <FileDown size={28} className="text-orange-600" />
-              <div>
-                <p className="font-semibold">Fertilizer Schedule #{i}</p>
-                <a href="#" className="text-blue-600 underline text-sm" download>Download PDF</a>
-              </div>
+      <p className="mt-4 text-lg font-semibold">
+        Predicted Yield:{" "}
+        <span className="text-green-700">{yieldValue} kg/acre</span>
+      </p>
+    </div>
+  );
+}
+
+// --------------------------------------------
+// MAIN KNOWLEDGE BASE (YOUR ORIGINAL PART)
+// --------------------------------------------
+export default function KnowledgeBase() {
+  const categories = [
+    { title: "Training Videos", id: "training videos" },
+    { title: "Step-by-Step Guides", id: "step-by-step guides" },
+    { title: "Fertiliser Schedules", id: "fertiliser schedules" },
+    { title: "Success Stories", id: "success stories" },
+  ];
+
+  const categoryMapFrontendToBackend = {
+    "training videos": "trainingVideo",
+    "step-by-step guides": "guide",
+    "fertiliser schedules": "fertilizer",
+    "success stories": "story",
+  };
+
+  const [data, setData] = useState({});
+  const [loading, setLoading] = useState({});
+  const [error, setError] = useState({});
+
+  const fetchCategory = async (categoryId) => {
+    try {
+      setLoading((prev) => ({ ...prev, [categoryId]: true }));
+      const token = localStorage.getItem("token");
+      const backendCategory = categoryMapFrontendToBackend[categoryId] || categoryId;
+
+      const res = await fetchKnowledgeBase(token, backendCategory);
+      setData((prev) => ({ ...prev, [categoryId]: res.data || [] }));
+    } catch (err) {
+      setError((prev) => ({ ...prev, [categoryId]: "Failed to load content" }));
+    } finally {
+      setLoading((prev) => ({ ...prev, [categoryId]: false }));
+    }
+  };
+
+  useEffect(() => {
+    categories.forEach((cat) => fetchCategory(cat.id));
+  }, []);
+
+  return (
+    <div className="p-6">
+      <h1 className="text-3xl font-bold mb-6">Knowledge Base</h1>
+
+      {/* DOCUMENT GRID */}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+        {categories.map((cat, idx) => {
+          const categoryData = data[cat.id] || [];
+          return (
+            <div
+              key={idx}
+              className="bg-white shadow-md rounded-xl p-5 border border-gray-200"
+            >
+              <h2 className="text-xl font-semibold mb-4">{cat.title}</h2>
+
+              {loading[cat.id] ? (
+                <Loader2 className="animate-spin" />
+              ) : error[cat.id] ? (
+                <p className="text-red-500">{error[cat.id]}</p>
+              ) : categoryData.length === 0 ? (
+                <p className="text-gray-500">No documents uploaded yet.</p>
+              ) : (
+                <ul className="space-y-3">
+                  {categoryData.map((item) => (
+                    <li
+                      key={item._id}
+                      className="flex items-center gap-3 p-3 rounded-lg bg-gray-100 hover:bg-gray-200 cursor-pointer transition"
+                      onClick={() => window.open(item.fileUrl, "_blank")}
+                    >
+                      <FileText className="text-green-600" />
+                      <div>
+                        <p className="font-medium">{item.title}</p>
+                        <p className="text-xs text-gray-500">{item.category}</p>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              )}
             </div>
-          ))}
-        </div>
-        <div className="mt-4 flex justify-end">
-          <button className="px-4 py-2 bg-orange-600 text-white rounded-lg">Show All</button>
-        </div>
+          );
+        })}
       </div>
 
-      {/* PEST / DISEASE DETECTION */}
-      <div className="border-2 border-black rounded-xl shadow p-5" style={{...gradientAnimation, background: "linear-gradient(-45deg, #FECACA, #F87171, #EF4444, #DC2626)"}}>
-        <h2 className="text-xl font-bold text-black-700 mb-4">Pest / Disease Recognition</h2>
-        <label className="flex items-center gap-3 cursor-pointer">
-          <Upload />
-          <span className="font-semibold">Upload Plant Image</span>
-          <input type="file" accept="image/*" onChange={handleImageUpload} className="hidden" />
-        </label>
-        {uploadedImage && <img src={uploadedImage} alt="Uploaded" className="w-48 mt-4 rounded-xl shadow" />}
-        {prediction && (
-          <div className="mt-4 p-4 border rounded-xl bg-red-50">
-            <h3 className="font-bold text-red-700 text-lg">Detected: {prediction.pest}</h3>
-            <p className="mt-2">{prediction.description}</p>
-            <h4 className="font-semibold mt-3">Recommended Remedies:</h4>
-            <ul className="list-disc ml-6 mt-1">{prediction.remedies.map((r, idx)=><li key={idx}>{r}</li>)}</ul>
-          </div>
-        )}
-      </div>
-
-      {/* SUCCESS STORIES */}
-      <div className="border-2 border-black rounded-xl shadow p-5" style={{...gradientAnimation, background: "linear-gradient(-45deg, #FEF3C7, #FDE68A, #FCD34D, #FBBF24)"}}>
-        <h2 className="text-xl font-bold text-black-700 mb-4">Success Stories</h2>
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          {[1,2,3].map(i => (
-            <div key={i} className="border rounded-xl p-4 shadow">
-              <p className="font-semibold text-lg">Farmer Story #{i}</p>
-              <p className="text-sm mt-2">Brief success story about crop yield improvement...</p>
-            </div>
-          ))}
-        </div>
-        <div className="mt-4 flex justify-end">
-          <button className="px-4 py-2 bg-yellow-600 text-white rounded-lg">Show All</button>
-        </div>
-      </div>
-
-      {/* DIGITAL FARM SIMULATOR */}
-      <h1 className="text-3xl font-bold mt-10 text-green-700">Digital Farm Simulator</h1>
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mt-4">
-
-        {/* LEFT: Summary + Charts */}
-        <div className="space-y-6">
-          <div className="border-2 border-black p-5 rounded-xl shadow" style={gradientAnimation}>
-            <h2 className="text-lg font-bold text-green-700 mb-3">Simulation Summary</h2>
-            <p><strong>Crop:</strong> {sim.crop}</p>
-            <p><strong>Season:</strong> {sim.season}</p>
-            <p><strong>Weather:</strong> {sim.weather}</p>
-            <p><strong>Soil:</strong> {sim.soil}</p>
-            <p><strong>Fertilizer:</strong> {sim.fertilizer} ({sim.fertilizerPerc}%)</p>
-            <p><strong>Pest Severity:</strong> {sim.pestSeverity}</p>
-            <p><strong>Irrigation:</strong> {sim.irrigation} ({sim.irrigationCycles} cycles/day)</p>
-            <p><strong>Daily Water:</strong> {simResult.dailyWater} L</p>
-            <div className="mt-4 p-3 bg-green-50 rounded-xl">
-              <p className="font-semibold text-green-700">Estimated Yield:</p>
-              <p className="mt-1 font-bold">{simResult.expectedYield} t/ha ({simResult.yieldPercChange}% vs base)</p>
-            </div>
-          </div>
-
-          <div className="border-2 border-black p-5 rounded-xl shadow" style={gradientAnimation}>
-            <h3 className="font-semibold mb-2">Yield Comparison</h3>
-            <Bar data={yieldCompareData} options={{ responsive: true, plugins: { legend: { display: false } }}} />
-          </div>
-
-          <div className="border-2 border-black p-5 rounded-xl shadow" style={gradientAnimation}>
-            <h3 className="font-semibold mb-2">Water Usage Trend</h3>
-            <Line data={waterTrendData} height={250} options={{ responsive: true, plugins: { legend: { display: false } }}} />
-          </div>
-        </div>
-
-        {/* RIGHT: Controls + Fertilizer Pie */}
-        <div className="space-y-6">
-          <div className="border-2 border-black p-5 rounded-xl shadow" style={gradientAnimation}>
-            <h2 className="text-lg font-bold text-green-700 mb-3">Controls</h2>
-            <div className="space-y-4">
-              <div><label>Crop</label>
-                <select className="w-full border p-2 rounded" value={sim.crop} onChange={e=>updateSim("crop", e.target.value)}>
-                  <option>Sunflower</option><option>Soybean</option><option>Mustard</option>
-                </select>
-              </div>
-              <div><label>Season</label>
-                <select className="w-full border p-2 rounded" value={sim.season} onChange={e=>updateSim("season", e.target.value)}>
-                  <option>Rabi</option><option>Kharif</option><option>Zaid</option>
-                </select>
-              </div>
-              <div><label>Weather</label>
-                <select className="w-full border p-2 rounded" value={sim.weather} onChange={e=>updateSim("weather", e.target.value)}>
-                  <option>Sunny</option><option>Rainy</option><option>Cloudy</option><option>Stormy</option>
-                </select>
-              </div>
-              <div><label>Soil</label>
-                <select className="w-full border p-2 rounded" value={sim.soil} onChange={e=>updateSim("soil", e.target.value)}>
-                  <option>Loamy</option><option>Sandy</option><option>Clay</option><option>Black Soil</option>
-                </select>
-              </div>
-              <div><label>Fertilizer Type</label>
-                <select className="w-full border p-2 rounded" value={sim.fertilizer} onChange={e=>updateSim("fertilizer", e.target.value)}>
-                  <option>NPK</option><option>Urea</option><option>DAP</option>
-                </select>
-              </div>
-              <div><label>Fertilizer (% recommended): {sim.fertilizerPerc}</label>
-                <input type="range" min="50" max="150" value={sim.fertilizerPerc} onChange={e=>updateSim("fertilizerPerc", Number(e.target.value))} className="w-full" />
-              </div>
-              <div><label>Pest Severity: {sim.pestSeverity}</label>
-                <input type="range" min="0" max="100" value={sim.pestSeverity} onChange={e=>updateSim("pestSeverity", Number(e.target.value))} className="w-full" />
-              </div>
-              <div><label>Irrigation</label>
-                <select className="w-full border p-2 rounded" value={sim.irrigation} onChange={e=>updateSim("irrigation", e.target.value)}>
-                  <option>Drip</option><option>Sprinkler</option><option>Furrow</option>
-                </select>
-              </div>
-              <div><label>Irrigation Cycles/day: {sim.irrigationCycles}</label>
-                <input type="range" min="1" max="5" value={sim.irrigationCycles} onChange={e=>updateSim("irrigationCycles", Number(e.target.value))} className="w-full" />
-              </div>
-            </div>
-          </div>
-
-          <div className="border-2 border-black p-5 rounded-xl shadow" style={gradientAnimation}>
-            <h3 className="font-semibold mb-2">Fertilizer Impact</h3>
-            <Doughnut data={fertilizerImpactData} height={250} />
-          </div>
-        </div>
+      {/* EXTRA SECTIONS */}
+      <div className="mt-12 grid grid-cols-1 md:grid-cols-2 gap-10">
+        <PestDetectionSection />
+        <FarmSimulatorSection />
       </div>
     </div>
   );
