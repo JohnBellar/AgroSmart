@@ -7,13 +7,16 @@ export default function Register() {
   const [form, setForm] = useState({
     name: "",
     email: "",
+    mobile: "",
     password: "",
     role: "farmer",
   });
+
   const [loading, setLoading] = useState(false);
 
   const handleRegister = async (e) => {
     e.preventDefault();
+
     if (!form.name || !form.email || !form.password) {
       alert("Name, Email, and Password are required");
       return;
@@ -24,13 +27,14 @@ export default function Register() {
       const res = await registerUser(form);
 
       if (res?.success) {
-        alert("OTP sent to your email!");
-        navigate("/verify-otp", { state: { email: form.email, role: form.role } });
+        alert("OTP sent to your Email & Mobile!");
+        navigate("/verify-otp", {
+          state: { email: form.email, role: form.role },
+        });
       } else {
         alert(res?.message || "Registration failed");
       }
     } catch (err) {
-      console.error(err);
       alert(err.response?.data?.error || "Registration failed");
     } finally {
       setLoading(false);
@@ -55,6 +59,14 @@ export default function Register() {
           className="border p-2 w-full mb-2"
           value={form.email}
           onChange={(e) => setForm({ ...form, email: e.target.value })}
+        />
+
+        <input
+          type="text"
+          placeholder="Mobile Number"
+          className="border p-2 w-full mb-2"
+          value={form.mobile}
+          onChange={(e) => setForm({ ...form, mobile: e.target.value })}
         />
 
         <input
